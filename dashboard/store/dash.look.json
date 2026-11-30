@@ -1,0 +1,11 @@
+{
+  "system": { "name": "Mind Money Trading", "url": "https://claude.ai/artifact/6gXYhNJZJ23xtmqZLRXNYx" },
+  "dark": { "ground": "#0F172A", "card": "#162036", "text": "#FFFFFF", "muted": "#CBD5E1", "border": "#26334D", "charts": ["#C89B3C", "#6E9BD8"] },
+  "light": { "ground": "#F5F6F8", "card": "#FFFFFF", "text": "#0F172A", "muted": "#475569", "border": "#CBD5E1", "charts": ["#A87E22", "#2F5C99"] },
+  "corners": "8px",
+  "sizes": { "caption": "12px", "body": "14px", "heading": "20px", "title": "28px" },
+  "fonts": {
+    "text": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "display": "'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif"
+  }
+}
