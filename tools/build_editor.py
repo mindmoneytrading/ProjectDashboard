@@ -1,7 +1,7 @@
 """Schreibt den Dialog-Block (zwischen den Markern) und die Editor-Konfiguration in dashboard/index.html."""
 import html, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from editor_spec import TYPES
+from editor_spec import TYPES, HEAD
 e = html.escape
 
 def field(fid, prop, key, kind, label, x):
@@ -30,6 +30,23 @@ parts = []
 for t, cfg in TYPES.items():
     parts.append(f'<h2 class="cc-h2" data-type="{t}" data-mode="edit" hidden>{e(cfg["title"])} bearbeiten</h2>')
     parts.append(f'<h2 class="cc-h2" data-type="{t}" data-mode="new" hidden>{e(cfg["new"])}</h2>')
+def head(t):
+    h = HEAD.get(t)
+    if not h: return ''
+    out = f'<div class="cc-brief-box" data-type="{t}" data-mode="edit" hidden>'
+    out += '<h3 class="cc-label">Worum geht es</h3>'
+    if h['hint']:
+        out += f'<p class="cc-msg is-bad" data-brief-hint hidden>{e(h["hint"])}</p>'
+    out += '<dl class="cc-brief">' + ''.join(
+        f'<div data-brief="{k}"><dt>{e(l)}</dt><dd data-draw="brief" data-key="{k}"></dd></div>' for k, l in h['brief']) + '</dl>'
+    if t == 'aufgabe':
+        out += ('<button type="button" class="cc-btn is-primary" id="brief-kw" hidden>Zahlen eintragen: '
+                '<span data-draw="brief-kw" data-source="kennzahlen"></span></button>')
+    out += '<h3 class="cc-label">Schnell ändern</h3><div class="cc-meta">' + ''.join(
+        f'<button type="button" class="cc-btn" data-quick="{e(a)}">{e(l)}</button>' for a, l in h['quick']) + '</div>'
+    out += f'<p class="cc-sub">{e(h["note"])}</p><h3 class="cc-label">Alle Felder</h3></div>'
+    return out
+
 for t, cfg in TYPES.items():
     inner = ''.join(field(*f) for f in cfg['fields'])
     if cfg['progress']:
@@ -39,7 +56,7 @@ for t, cfg in TYPES.items():
         inner += ('<div class="cc-wide cc-sublist" data-mode="edit"><div class="cc-block-head"><span class="cc-label">Aufgaben in diesem Projekt</span>'
                   '<button type="button" class="cc-btn" data-new="aufgabe" data-prefill="projekt">Neue Aufgabe in diesem Projekt</button></div>'
                   '<ul class="cc-list" data-draw="editor-projekt-aufgaben" data-source="aufgaben"></ul></div>')
-    parts.append(f'<div class="cc-form-grid" data-type="{t}" hidden>{inner}</div>')
+    parts.append(head(t) + f'<div class="cc-form-grid" data-type="{t}" hidden>{inner}</div>')
 
 dialog = f'''  <dialog class="cc-dialog" id="editor" aria-label="Eintrag bearbeiten">
     <form class="cc-form" id="editor-form" novalidate>

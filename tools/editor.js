@@ -58,6 +58,59 @@
       if (!rows.length) el.replaceChildren(cc.emptyItem('Noch keine verknüpften Aufgaben.'));
     });
 
+    /* „Worum geht es“: Zusammenfassung des geöffneten Eintrags */
+    const OPEN_STATES = { aufgabe: ['Offen', 'In Arbeit', 'Blockiert'], projekt: ['Geplant', 'Aktiv', 'Blockiert'] };
+    dash.draw('brief', (el) => {
+      const key = el.getAttribute('data-key');
+      const r = st.row || {};
+      let text = '';
+      let overdue = false;
+      if (key === 'faellig') {
+        const open = (OPEN_STATES[st.type] || []).includes(r.status);
+        if (!r.deadline) text = 'keine Deadline';
+        else {
+          const d = cc.diff(r.deadline, cc.today());
+          overdue = open && d < 0;
+          const due = cc.dueInfo(r.deadline, open);
+          text = `${cc.fmt(r.deadline, true)}${open && due ? ' · ' + due.text : ''}`;
+        }
+        const box = el.closest('.cc-brief-box');
+        if (box) box.querySelectorAll('[data-brief-hint]').forEach((x) => { x.hidden = !overdue; });
+      } else if (key === 'fortschritt') {
+        text = r.fortschritt ? cc.stillInfo(r.fortschritt).text.replace(/^letzter Fortschritt /, '') : 'noch nie eingetragen';
+      } else if (key === 'offene') {
+        const ps = dash.data('projektstand');
+        const row = ps.status === 'ok' ? ps.data.find((x) => x.id === r.id) : null;
+        text = row ? `${cc.num(row.offen)} offen, ${cc.num(row.erledigt)} von ${cc.num(row.gesamt)} erledigt` : '';
+      } else if (key === 'kanal') {
+        text = cc.list(r.kanal).join(', ');
+      } else if (key === 'datum' || key === 'naechste') {
+        text = r[key] ? cc.fmt(r[key], true) : '';
+      } else if (key === 'datenstatus') {
+        text = { Geprueft: 'geprüft', 'Teilweise geprueft': 'teilweise geprüft', Ungeprueft: 'ungeprüft' }[r.datenstatus] || r.datenstatus || '';
+      } else {
+        text = r[key] == null ? '' : String(r[key]);
+      }
+      el.textContent = text;
+      if (el.parentElement) el.parentElement.hidden = !text;
+    });
+
+    /* Aufgaben wie „Wochenbilanz KW46: Zahlen eintragen“ führen direkt zur passenden Kennzahlen-Woche */
+    dash.draw('brief-kw', (el) => {
+      const btn = el.closest('button');
+      const name = st.type === 'aufgabe' && st.row ? String(st.row.name || '') : '';
+      const m = name.match(/KW\s?(\d{1,2})/i);
+      const fits = m && /(zahl|kennzahl|wochenbilanz|kpi)/i.test(name);
+      st.kw = null;
+      if (!fits) { el.textContent = ''; if (btn) btn.hidden = true; return; }
+      const n = Number(m[1]);
+      const k = dash.data('kennzahlen');
+      const row = k.status === 'ok' ? k.data.find((x) => new RegExp(`^KW\\s?${n}\\b`).test(String(x.zeitraum || ''))) : null;
+      st.kw = { n, row: row || null };
+      el.textContent = `KW${n}`;
+      if (btn) btn.hidden = false;
+    });
+
     function setBusy(on) {
       st.busy = on;
       ['dlg-save', 'dlg-archive', 'dlg-archive-yes', 'dlg-delete', 'dlg-delete-yes'].forEach((id) => { const b = byId(id); if (b) b.disabled = on; });
@@ -72,9 +125,14 @@
       Object.entries(vis).forEach(([id, on]) => { const b = byId(id); if (b) b.hidden = !on; });
     }
 
-    function isoWeekStart() {
+    function isoWeekStart(weekNo) {
       const d = new Date(); const dow = d.getDay() || 7;
-      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow + 1);
+      let mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow + 1);
+      if (weekNo) {
+        const jan4 = new Date(d.getFullYear(), 0, 4); const j = jan4.getDay() || 7;
+        mon = new Date(d.getFullYear(), 0, 4 - j + 1 + (weekNo - 1) * 7);
+        if (mon > d) mon = new Date(d.getFullYear() - 1, 0, 4 - ((new Date(d.getFullYear() - 1, 0, 4).getDay() || 7)) + 1 + (weekNo - 1) * 7);
+      }
       const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
       const t = new Date(Date.UTC(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3));
       const y1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
@@ -121,7 +179,12 @@
       if (!row && type === 'aufgabe') { const p = dash.params() || {}; pre = { prio: p.prio || null, entitaet: p.entitaet || null, ...pre }; }
       if (!row && type === 'kennzahl') pre = { ...isoWeekStart(), erfasst_durch: 'Chris', ...pre };
       fill(cfg, row, pre);
-      ['projekt-optionen', 'editor-notion-link', 'editor-projekt-aufgaben'].forEach((n) => dash.draw(n));
+      ['projekt-optionen', 'editor-notion-link', 'editor-projekt-aufgaben', 'brief', 'brief-kw'].forEach((n) => dash.draw(n));
+      f.querySelectorAll('[data-quick]').forEach((b) => {
+        const [kind, val] = String(b.getAttribute('data-quick')).split(':');
+        const r = st.row || {};
+        b.hidden = (kind === 'status' && r.status === val) || (kind === 'datenstatus' && r.datenstatus === val) || (kind === 'deadline' && val === 'none' && !r.deadline);
+      });
       showConfirm(null);
       setMsg(f, '');
       setBusy(false);
@@ -294,6 +357,31 @@
     }));
     document.querySelectorAll('#dlg-delete-yes').forEach((b) => b.addEventListener('click', () => {
       if (st.mode === 'edit' && st.row) run(() => trash(st.row), 'deleted');
+    }));
+    document.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => {
+      if (st.mode !== 'edit' || !st.row) return;
+      const cfg = TYPES[st.type];
+      const [kind, val] = String(b.getAttribute('data-quick')).split(':');
+      const props = {};
+      if (kind === 'status') {
+        props['Status'] = val;
+        if (cfg.progress && ['Erledigt', 'In Arbeit', 'Aktiv', 'Abgeschlossen'].includes(val)) {
+          props['date:Letzter Fortschritt:start'] = cc.today(); props['date:Letzter Fortschritt:is_datetime'] = 0;
+        }
+      } else if (kind === 'deadline') {
+        const fd = cfg.fields.find((x) => x.key === 'deadline');
+        if (!fd) return;
+        props[`date:${fd.prop}:start`] = val === 'none' ? null : cc.addDays(cc.today(), Number(val));
+        if (val !== 'none') props[`date:${fd.prop}:is_datetime`] = 0;
+      } else if (kind === 'datenstatus') {
+        props['Datenstatus'] = val;
+      } else return;
+      run(() => update(st.row, props), 'saved');
+    }));
+    document.querySelectorAll('#brief-kw').forEach((b) => b.addEventListener('click', () => {
+      if (!st.kw) return;
+      if (st.kw.row) open('kennzahl', st.kw.row);
+      else open('kennzahl', null, isoWeekStart(st.kw.n));
     }));
     document.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => {
       const type = b.getAttribute('data-new');

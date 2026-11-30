@@ -82,3 +82,40 @@ TYPES = {
     ("r-mass", "Ergebnismaß", "ergebnismass", "area", "Ergebnismaß", dict(wide=True)),
   ]),
 }
+
+# Kopfbereich des Menüs: Zusammenfassung („Worum geht es“) und Schnellaktionen je Typ.
+# brief: (Schlüssel, Beschriftung). Sonderschlüssel: faellig (Termin mit Überfällig-Hinweis), fortschritt, offene (Aufgabenstand).
+# quick: (Aktion, Beschriftung). Aktion: status:<Wert> | deadline:<Tage>|none | datenstatus:<Wert>
+HEAD = {
+  "aufgabe": dict(
+    hint="Diese Aufgabe ist überfällig. Erledige sie, setze eine neue Deadline, pausiere sie oder lösche sie.",
+    brief=[("faellig", "Termin"), ("fertig", "Fertig, wenn"), ("naechster_schritt", "Nächster Schritt"),
+           ("projekt", "Projekt"), ("prio", "Priorität"), ("fortschritt", "Letzter Fortschritt")],
+    quick=[("status:Erledigt", "Erledigt"), ("status:In Arbeit", "In Arbeit"), ("status:Blockiert", "Blockiert"),
+           ("status:Geparkt", "Pausieren (parken)"), ("status:Offen", "Wieder öffnen"),
+           ("deadline:1", "Deadline morgen"), ("deadline:7", "Deadline in 7 Tagen"), ("deadline:none", "Deadline entfernen")],
+    note="Pausieren setzt den Status auf „Geparkt“: Die Aufgabe zählt dann nicht mehr als offen oder überfällig und steht im Register Aufgaben unter „Geparkte Aufgaben“. Archivieren blendet sie ganz aus, Löschen verschiebt sie in den Notion-Papierkorb (beides unten im Menü)."),
+  "projekt": dict(
+    hint="Die Deadline dieses Projekts ist überschritten. Setze eine neue, schließe das Projekt ab oder pausiere es.",
+    brief=[("faellig", "Deadline"), ("meilenstein", "Nächster Meilenstein"), ("blocker", "Blocker / Stand"),
+           ("offene", "Aufgaben"), ("fortschritt", "Letzter Fortschritt")],
+    quick=[("status:Aktiv", "Aktiv"), ("status:Blockiert", "Blockiert"), ("status:Geparkt", "Pausieren (parken)"),
+           ("status:Abgeschlossen", "Abschließen"), ("deadline:7", "Deadline in 7 Tagen"), ("deadline:none", "Deadline entfernen")],
+    note="Pausieren setzt den Status auf „Geparkt“: Das Projekt zählt nicht mehr als aktiv und steht unter „Abgeschlossene und geparkte Projekte“. Archivieren blendet es ganz aus, Löschen verschiebt es in den Notion-Papierkorb."),
+  "content": dict(
+    hint="",
+    brief=[("datum", "Veröffentlichung"), ("kanal", "Kanal"), ("naechster_schritt", "Nächster Schritt"), ("cta", "Call to Action")],
+    quick=[("status:In Produktion", "In Produktion"), ("status:Geplant", "Geplant"), ("status:Veröffentlicht", "Veröffentlicht"),
+           ("status:Geparkt", "Parken"), ("status:Idee", "Zurück zu Idee")],
+    note="Parken nimmt den Beitrag aus Redaktionsplan und Zeitleiste. Löschen verschiebt ihn in den Notion-Papierkorb."),
+  "routine": dict(
+    hint="",
+    brief=[("rhythmus", "Rhythmus"), ("naechste", "Nächste Durchführung"), ("naechste_aktion", "Nächste Aktion"), ("ergebnismass", "Ergebnismaß")],
+    quick=[("status:Läuft", "Läuft"), ("status:Pausiert", "Pausieren"), ("status:Geplant", "Geplant")],
+    note="Pausieren hält die Routine an, ohne sie zu löschen."),
+  "kennzahl": dict(
+    hint="",
+    brief=[("datenstatus", "Datenstatus"), ("erfasst_durch", "Erfasst durch"), ("quelle", "Quelle")],
+    quick=[("datenstatus:Teilweise geprueft", "Als teilweise geprüft markieren"), ("datenstatus:Geprueft", "Als geprüft markieren")],
+    note="Trage nur belegte Werte ein. Ein leeres Feld heißt unbekannt, 0 heißt geprüft null. Setze danach Quelle und Datenstatus."),
+}

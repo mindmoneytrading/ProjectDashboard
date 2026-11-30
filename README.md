@@ -34,6 +34,8 @@ Ein Klick auf eine Aufgabe, ein Projekt, einen Beitrag, eine Kennzahlen-Woche od
 - **Ändern:** alle Felder des Eintrags, bei Kennzahlen die Wochenzahlen (leer = unbekannt, nicht 0). Gesendet werden nur geänderte Felder.
 - **Anlegen:** „Neue Aufgabe“, „Neues Projekt“, „Neuer Beitrag“, „Neue Woche“, „Neue Routine“; im Projekt-Menü „Neue Aufgabe in diesem Projekt“.
 - **Archivieren** (Aufgaben, Projekte) setzt „Archiviert“. **Löschen** verschiebt den Eintrag in den Notion-Papierkorb (wiederherstellbar). Beides erst nach einer Rückfrage.
+- **Worum geht es:** Oben im Menü stehen Termin (mit Überfällig-Hinweis), „Fertig, wenn“ (Fertigkriterium), nächster Schritt, Projekt und letzter Fortschritt, bei Projekten Meilenstein, Blocker und Aufgabenstand.
+- **Schnell ändern:** Ein Klick setzt den Status (z. B. Erledigt, In Arbeit, Pausieren = „Geparkt“) oder die Deadline (morgen, in 7 Tagen, entfernen). Aufgaben wie „Wochenbilanz KW46: Zahlen eintragen“ haben einen Knopf, der die passende Kennzahlen-Woche öffnet oder anlegt.
 - **Erledigt** auf offenen Aufgabenkarten setzt Status und „Letzter Fortschritt“ in einem Schritt.
 
 Geschrieben wird über den Notion-Connector der Person, die das Dashboard geöffnet hat (`notion-update-page`, `notion-create-pages`, `notion-delete-pages`), nur auf Knopfdruck. Die Felder des Menüs stehen in `tools/editor_spec.py`; `python3 tools/build_editor.py` erzeugt daraus Dialog und Konfiguration in `index.html`.
